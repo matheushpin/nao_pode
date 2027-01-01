@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17152b">
+<title>Não Pode! — Jogo de cartas</title>
+<style>
+:root{color-scheme:dark;--bg:#17152b;--panel:#24213d;--muted:#aaa7c2;--ink:#fff;--accent:#8b7cff;--easy:#35c987;--medium:#4c9cff;--hard:#ff9c45;--expert:#ff596d}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#39305e 0%,#17152b 55%);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
+.app{width:min(100%,520px);display:flex;flex-direction:column;min-height:calc(100vh - 44px)}header{text-align:center;padding:15px 0 20px}.logo{font-size:clamp(42px,12vw,64px);font-weight:1000;letter-spacing:-3px;line-height:1;text-shadow:0 5px 0 #0004}.logo span{color:#ffcb58}.tagline{color:var(--muted);margin:10px 0 0;font-size:14px}.screen{display:none;flex:1;animation:rise .25s ease}.screen.active{display:flex;flex-direction:column}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1,h2,p{margin-top:0}.intro{text-align:center;margin:12px 0 22px}.intro h1{font-size:24px;margin-bottom:8px}.intro p{color:var(--muted);font-size:14px;line-height:1.5}
+.difficulty-list{display:grid;gap:12px}.difficulty{--c:var(--easy);width:100%;border:1px solid color-mix(in srgb,var(--c),transparent 55%);background:linear-gradient(135deg,color-mix(in srgb,var(--c),#24213d 85%),#24213d);border-radius:18px;padding:16px;text-align:left;color:white;display:flex;align-items:center;gap:13px;cursor:pointer;min-height:78px}.difficulty:active,.btn:active{transform:scale(.98)}.difficulty .dot{width:13px;height:42px;border-radius:8px;background:var(--c);flex:none}.difficulty strong{display:block;font-size:18px}.difficulty small{display:block;color:#c2bfd3;margin-top:3px}.difficulty .count{margin-left:auto;font-weight:800;color:var(--c);font-size:15px}
+.btn{border:0;border-radius:15px;padding:17px 20px;font-weight:850;font-size:16px;letter-spacing:.3px;cursor:pointer;transition:transform .12s,filter .12s;min-height:56px}.btn-primary{background:var(--accent);color:white;box-shadow:0 6px 0 #5145a4}.btn-secondary{background:#393550;color:white;border:1px solid #514d6c}.btn-danger{background:#a93249;color:white}.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}.actions{display:grid;gap:11px;margin-top:auto;padding-top:24px}.resume{display:none;margin-top:14px;color:#d5d1e7;text-align:center;font-size:13px}
+.topline{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;margin:2px 2px 16px}.pill{border-radius:99px;padding:7px 11px;background:#ffffff12;color:white;font-weight:750;transition:background .2s ease}
+.card{background:linear-gradient(155deg,#fff,#eae8f5);color:#24213d;border-radius:26px;padding:24px 20px 22px;box-shadow:0 18px 45px #0005;min-height:390px;display:flex;flex-direction:column;position:relative;overflow:hidden;animation:cardin .32s cubic-bezier(.2,.8,.2,1)}@keyframes cardin{from{opacity:0;transform:translateY(18px) rotate(-1deg) scale(.97)}to{opacity:1;transform:none}}.card:before{content:"";position:absolute;right:-50px;top:-65px;width:170px;height:170px;border-radius:50%;background:var(--card-color);opacity:.13}.category{font-size:11px;font-weight:900;letter-spacing:1.7px;text-transform:uppercase;color:#77738e}.word{font-size:clamp(34px,10vw,48px);line-height:1.05;font-weight:1000;letter-spacing:-1.7px;text-align:center;margin:auto 0;padding:28px 0;overflow-wrap:anywhere}.rule{height:1px;background:#ddd9e9;margin-bottom:18px}.forbidden-title{text-align:center;text-transform:uppercase;letter-spacing:1.5px;font-size:11px;color:#85819a;font-weight:900;margin-bottom:12px}.forbidden{display:grid;grid-template-columns:1fr 1fr;gap:9px}.forbidden span{background:#f0eef7;border:1px solid #e2dfed;border-radius:11px;padding:11px 7px;text-align:center;font-size:14px;font-weight:800;color:#38344f}.forbidden span:last-child:nth-child(odd){grid-column:1/-1}
+.prep{margin:auto 0;text-align:center;padding:20px 8px}.prep-icon{font-size:60px;margin-bottom:18px}.prep h2{font-size:25px;margin-bottom:10px}.prep p{color:var(--muted);line-height:1.5}.round-actions{display:grid;gap:11px;margin-top:18px}.remaining{text-align:center;color:var(--muted);font-size:13px;margin-top:14px}.end{text-align:center;margin:auto 0;padding:20px 5px}.end .emoji{font-size:65px}.end h2{font-size:27px;margin:14px 0 9px}.end p{color:var(--muted);line-height:1.5}
+.footer{text-align:center;color:#77738e;font-size:11px;padding-top:22px}
+/* Modal de aviso/confirmação no tema do jogo */
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,13,28,.75);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}.modal-backdrop.open{display:flex;animation:rise .2s ease}.modal{width:min(100%,380px);background:var(--panel);border:1px solid #413c63;border-radius:20px;padding:22px;box-shadow:0 20px 50px #0007;text-align:center}.modal p{color:#e6e3f5;font-size:15px;line-height:1.5;margin-bottom:18px}.modal-actions{display:flex;gap:10px}.modal-actions .btn{flex:1;min-height:48px;padding:12px 14px;font-size:14px}
+@media(min-height:800px){.app{padding-top:18px}.card{min-height:430px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><div class="logo">NÃO <span>PODE!</span></div><p class="tagline">Explique. Dê a volta. Não fale o óbvio.</p></header>
+<section id="home" class="screen active">
+<div class="intro"><h1>Escolha a dificuldade</h1><p>Uma carta por rodada. Faça o grupo adivinhar a palavra sem dizer nenhuma das cinco palavras proibidas.</p></div>
+<div class="difficulty-list" id="difficultyList"></div>
+<div class="actions">
+<button class="btn btn-primary" id="randomLevel">🎲 MODO ALEATÓRIO (TODAS AS DIFICULDADES)</button>
+<button class="btn btn-secondary" id="newGame">↻ INICIAR NOVA PARTIDA</button>
+</div>
+<div class="resume" id="resume"></div>
+</section>
+<section id="game" class="screen">
+<div class="topline"><span class="pill" id="levelPill">FÁCIL</span><span id="roundLabel">RODADA 1</span></div>
+<div id="prep" class="prep"><div class="prep-icon">🃏</div><h2>Pronto para jogar?</h2><p>Passe o celular para quem vai explicar nesta rodada.<br>Toque quando todos estiverem prontos.</p><button class="btn btn-primary" id="reveal">REVELAR CARTA</button></div>
+<div id="cardWrap" hidden>
+<div class="card" id="card"><div class="category" id="category"></div><div class="word" id="word"></div><div class="rule"></div><div class="forbidden-title">Não pode falar</div><div class="forbidden" id="forbidden"></div></div>
+<div class="round-actions"><button class="btn btn-primary" id="next">PRÓXIMA RODADA →</button><button class="btn btn-secondary" id="homeBtn">VOLTAR AO INÍCIO</button></div>
+</div>
+<div class="remaining" id="remaining"></div>
+</section>
+<section id="finished" class="screen">
+<div class="end"><div class="emoji">🎉</div><h2>O baralho acabou!</h2><p id="finishDesc">Vocês já usaram todas as cartas desta dificuldade. Nenhuma carta será repetida nesta partida.</p><p id="usedInfo"></p></div>
+<div class="actions"><button class="btn btn-primary" id="restart">JOGAR NOVAMENTE</button><button class="btn btn-secondary" id="finishHome">VOLTAR AO INÍCIO</button></div>
+</section>
+<div class="footer">Feito para jogar junto • O progresso fica salvo neste aparelho</div>
+</main>
+
+<!-- Modal customizado para substituir alert() e confirm() -->
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+  <div class="modal">
+    <p id="modalMessage"></p>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script>
+const decks = {
+easy: [
+["PIPOCA","Cinema","Milho","Filme","Sal","Balde","comida"],["GATO","Animal","Miau","Cachorro","Bigode","Rato","animais"],["CHUVA","Água","Cair","Nuvem","Molhado","Guarda-chuva","cotidiano"],["GELADEIRA","Cozinha","Frio","Comida","Porta","Freezer","objetos"],["FUTEBOL","Bola","Gol","Campo","Jogador","Time","esportes"],["DENTISTA","Dente","Boca","Consultório","Cárie","Escova","profissões"],["PRAIA","Mar","Areia","Sol","Onda","Verão","lugares"],["CELULAR","Telefone","Tela","Aplicativo","Ligar","Mensagem","tecnologia"],["PIZZA","Queijo","Massa","Forno","Fatia","Italiana","comida"],["ELEFANTE","Tromba","Grande","Animal","Orelha","Cinza","animais"],["ESCOLA","Aluno","Professor","Aula","Estudar","Prova","lugares"],["BICICLETA","Pedal","Roda","Guidão","Capacete","Andar","objetos"],["MÉDICO","Hospital","Paciente","Doente","Consulta","Remédio","profissões"],["CHOCOLATE","Doce","Cacau","Barra","Bombom","Marrom","comida"],["AVIÃO","Voar","Aeroporto","Asa","Piloto","Viagem","objetos"],["BIBLIOTECA","Livro","Ler","Silêncio","Estante","Empréstimo","lugares"],["BASQUETE","Cesta","Quadra","Bola","NBA","Arremesso","esportes"],["RELÓGIO","Hora","Ponteiro","Pulso","Minuto","Atrasado","objetos"],["CACHORRO","Cão","Latir","Osso","Coleira","Dono","animais"],["PÃO DE QUEIJO","Minas","Polvilho","Forno","Café","Redondo","comida"],["BOMBEIRO","Fogo","Incêndio","Mangueira","Resgate","Quartel","profissões"],["ELEVADOR","Prédio","Andar","Subir","Descer","Botão","cotidiano"],["MICKEY","Disney","Rato","Orelhas","Desenho","Vermelho","personagens"],["SUPERMERCADO","Compra","Carrinho","Mercado","Caixa","Preço","lugares"],["VIOLÃO","Cordas","Música","Tocar","Instrumento","Cantar","cultura"],["ÓCULOS","Enxergar","Lente","Armação","Vista","Rosto","objetos"],["TARTARUGA","Casco","Lenta","Animal","Mar","Réptil","animais"],["SORVETE","Gelado","Casquinha","Verão","Doce","Picolé","comida"],["MOTORISTA","Carro","Dirigir","Volante","Trânsito","Passageiro","profissões"],["INTERNET","Wi-Fi","Rede","Site","Conectar","Computador","tecnologia"],
+["SOL","Estrela","Calor","Dia","Céu","Brilhar","cultura geral"],
+["LUA","Noite","Céu","Cheia","Estrela","Terra","cultura geral"],
+["CARRO","Volante","Roda","Dirigir","Motor","Estrada","objetos"],
+["ÔNIBUS","Passagem","Ponto","Motorista","Passageiro","Viagem","cotidiano"],
+["CAMA","Dormir","Travesseiro","Colchão","Cobertor","Quarto","objetos"],
+["SOFÁ","Sala","Sentar","Televisão","Almofada","Conforto","objetos"],
+["CHAVE","Porta","Abrir","Fechadura","Trancar","Metal","objetos"],
+["GUITARRA","Rock","Cordas","Tocar","Música","Elétrica","cultura"],
+["BATERIA","Baqueta","Tambor","Ritmo","Música","Tocar","cultura"],
+["BANANA","Fruta","Amarela","Macaco","Casca","Doce","comida"],
+["MAÇÃ","Fruta","Vermelha","Árvore","Morder","Semente","comida"],
+["HAMBÚRGUER","Pão","Carne","Queijo","Lanche","Batata","comida"],
+["MACARRÃO","Massa","Molho","Garfo","Cozinhar","Queijo","comida"],
+["CAFÉ","Xícara","Bebida","Manhã","Preto","Acordar","comida"],
+["LEITE","Vaca","Branco","Copo","Beber","Cálcio","comida"],
+["BOLO","Aniversário","Vela","Doce","Festa","Farinha","comida"],
+["LEÃO","Rei","Selva","Juba","Animal","Rugir","animais"],
+["MACACO","Banana","Árvore","Pular","Selva","Animal","animais"],
+["CAVALO","Montar","Animal","Corrida","Ferradura","Sela","animais"],
+["PATO","Água","Bico","Ave","Quack","Lago","animais"],
+["BORBOLETA","Asa","Voar","Lagarta","Flor","Colorida","animais"],
+["PISCINA","Água","Nadar","Verão","Cloro","Mergulho","lugares"],
+["CINEMA","Filme","Pipoca","Tela","Ingresso","Escuro","lugares"],
+["HOSPITAL","Médico","Doente","Enfermeiro","Remédio","Ambulância","lugares"],
+["PADARIA","Pão","Manhã","Bolo","Café","Forno","lugares"],
+["PARQUE","Árvore","Brincar","Banco","Passear","Verde","lugares"],
+["TÊNIS","Sapato","Pé","Corrida","Cadarço","Esporte","objetos"],
+["CHAPÉU","Cabeça","Sol","Boné","Usar","Aba","objetos"],
+["ESCOVA","Dente","Pasta","Cabelo","Limpar","Banheiro","objetos"],
+["ESPELHO","Reflexo","Rosto","Olhar","Vidro","Imagem","objetos"]
+],
+medium: [
+["FOTOGRAFIA","Câmera","Imagem","Retrato","Clique","Álbum","cultura"],["VULCÃO","Lava","Erupção","Magma","Montanha","Cinzas","cultura geral"],["ARQUITETO","Projeto","Prédio","Planta","Construção","Desenho","profissões"],["MONTANHA-RUSSA","Parque","Brinquedo","Trilho","Medo","Velocidade","lugares"],["SUSHI","Peixe","Arroz","Japonês","Cru","Hashi","comida"],["CAMALEÃO","Cor","Mudar","Réptil","Língua","Camuflagem","animais"],["DETECTIVE","Mistério","Investigar","Pista","Crime","Polícia","profissões"],["SATÉLITE","Espaço","Órbita","Terra","Sinal","Antena","tecnologia"],["XADREZ","Rei","Rainha","Tabuleiro","Xeque","Peça","esportes"],["MUSEU","Obra","Arte","Exposição","História","Galeria","lugares"],["LASANHA","Camadas","Molho","Massa","Queijo","Forno","comida"],["PAPARAZZI","Famoso","Foto","Celebridade","Perseguir","Revista","profissões"],["PANTERA","Felino","Preto","Selva","Predador","Onça","animais"],["DRONE","Controle","Câmera","Voar","Hélice","Remoto","tecnologia"],["CAMPING","Barraca","Acampar","Natureza","Fogueira","Trilha","cotidiano"],["MÁSCARA","Rosto","Fantasia","Carnaval","Cobrir","Olhos","objetos"],["MARATONA","Corrida","Quilômetros","Atleta","Prova","Resistência","esportes"],["ASTRONAUTA","Espaço","Foguete","Lua","Traje","Planeta","profissões"],["MATRIX","Filme","Neo","Realidade","Pílula","Computador","filmes"],["MONGE","Mosteiro","Meditação","Religião","Silêncio","Espiritualidade","cultura"],["CROISSANT","França","Manteiga","Folhado","Café","Meia-lua","comida"],["FAROL","Luz","Mar","Navio","Costa","Navegação","lugares"],["PREGUIÇA","Animal","Árvore","Lento","Garras","Mamífero","animais"],["PLANILHA","Célula","Excel","Tabela","Fórmula","Coluna","tecnologia"],["ESCULTURA","Estátua","Arte","Mármore","Modelar","Museu","cultura"],["PODCAST","Áudio","Microfone","Episódio","Ouvir","Programa","tecnologia"],["ESGRIMA","Espada","Máscara","Duelo","Pista","Toque","esportes"],["CAMARIM","Artista","Bastidor","Espelho","Maquiagem","Palco","lugares"],["SOBREMESA","Doce","Depois","Almoço","Prato","Açúcar","comida"],["CORUJA","Noturna","Ave","Olhos","Sabedoria","Penas","animais"],
+["BÚSSOLA","Norte","Mapa","Direção","Agulha","Navegação","objetos"],
+["TELESCÓPIO","Estrela","Espaço","Lente","Observar","Planeta","tecnologia"],
+["MICROSCÓPIO","Pequeno","Célula","Lente","Laboratório","Aumentar","tecnologia"],
+["HELICÓPTERO","Hélice","Voar","Ar","Piloto","Resgate","objetos"],
+["SUBMARINO","Mar","Água","Fundo","Mergulhar","Navio","objetos"],
+["PIRÂMIDE","Egito","Triângulo","Faraó","Deserto","Túmulo","lugares"],
+["CASTELO","Rei","Rainha","Medieval","Torre","Muralha","lugares"],
+["CARNAVAL","Festa","Desfile","Fantasia","Samba","Fevereiro","cultura"],
+["ORQUESTRA","Música","Instrumento","Maestro","Violino","Concerto","cultura"],
+["CIRCO","Palhaço","Lona","Acrobata","Malabarista","Espetáculo","lugares"],
+["ZOOLÓGICO","Animal","Jaula","Visitar","Parque","Leão","lugares"],
+["AQUÁRIO","Peixe","Vidro","Água","Nadar","Tanque","objetos"],
+["VAMPIRO","Sangue","Dente","Noite","Drácula","Alho","personagens"],
+["LOBISOMEM","Lua","Cheia","Lobo","Homem","Transformar","personagens"],
+["SEREIA","Mar","Peixe","Cauda","Cantar","Mulher","personagens"],
+["DRAGÃO","Fogo","Asa","Voar","Lenda","Escama","personagens"],
+["PIRATA","Navio","Tesouro","Mapa","Tapa-olho","Mar","personagens"],
+["NINJA","Japão","Sombra","Espada","Furtivo","Luta","personagens"],
+["FEITICEIRO","Magia","Varinha","Feitiço","Chapéu","Bruxo","personagens"],
+["CACTOS","Deserto","Espinho","Planta","Seco","Água","cultura geral"],
+["BAMBU","Panda","Planta","Verde","Ásia","Crescer","cultura geral"],
+["ICEBERG","Gelo","Mar","Titanic","Frio","Flutuar","cultura geral"],
+["TORNADO","Vento","Girar","Tempestade","Funil","Destruir","cultura geral"],
+["ARCO-ÍRIS","Cor","Chuva","Sol","Céu","Sete","cultura geral"],
+["FOGUEIRA","Fogo","Lenha","Acampar","Quente","Fumaça","cotidiano"],
+["REDE","Dormir","Balançar","Corda","Varanda","Descanso","objetos"],
+["AMPULHETA","Areia","Tempo","Vidro","Virar","Relógio","objetos"],
+["DOMINÓ","Peça","Ponto","Jogo","Cair","Mesa","esportes"],
+["BARALHO","Carta","Jogo","Ás","Truco","Coringa","esportes"],
+["BINGO","Número","Cartela","Sortear","Prêmio","Gritar","esportes"]
+],
+hard: [
+["PARADOXO","Contradição","Lógica","Impossível","Ideia","Enigma","cultura geral"],["CRIPTOMOEDA","Bitcoin","Digital","Blockchain","Carteira","Investimento","tecnologia"],["FALCÃO-PEREGRINO","Ave","Rapina","Velocidade","Caçar","Asas","animais"],["DUBLÊ","Ator","Cena","Perigo","Substituir","Filme","profissões"],["SURREALISMO","Sonho","Arte","Dalí","Movimento","Absurdo","cultura"],["CÂMARA HIPERBÁRICA","Pressão","Oxigênio","Tratamento","Mergulho","Hospital","tecnologia"],["ORIGAMI","Papel","Dobrar","Japão","Figura","Arte","cultura"],["PENÍNSULA","Terra","Mar","Continente","Costa","Geografia","lugares"],["BIATLON","Esqui","Tiro","Neve","Prova","Inverno","esportes"],["MORDOMO","Empregado","Mansão","Servir","Patrão","Casa","profissões"],["UMAMI","Sabor","Quinto","Gosto","Japão","Paladar","comida"],["CARTÓGRAFO","Mapa","Geografia","Desenhar","Território","Escala","profissões"],["AXOLOTE","Salamandra","Água","México","Regenerar","Anfíbio","animais"],["LABIRINTO","Caminho","Saída","Perder","Corredor","Quebra-cabeça","lugares"],["FOTOSSÍNTESE","Planta","Sol","Clorofila","Oxigênio","Energia","cultura geral"],["ANTAGONISTA","Vilão","Herói","Conflito","Personagem","História","filmes"],["PANTOMIMA","Mímica","Gesto","Falar","Teatro","Silêncio","cultura"],["CRIPTÓGRAFO","Código","Segredo","Mensagem","Decifrar","Escrita","profissões"],["BIOLUMINESCÊNCIA","Luz","Brilhar","Organismo","Escuro","Vagalume","cultura geral"],["PARKOUR","Salto","Obstáculo","Corrida","Urbano","Acrobacia","esportes"],["CASSINO","Aposta","Roleta","Cartas","Dinheiro","Jogo","lugares"],["CAVIAR","Ovas","Peixe","Luxo","Comida","Salgado","comida"],["SISMÓGRAFO","Terremoto","Abalo","Medir","Ondas","Aparelho","tecnologia"],["ALBATROZ","Ave","Oceano","Asa","Voo","Marinheiro","animais"],["MONTADOR","Edição","Corte","Cena","Vídeo","Filme","profissões"],["ANACRONISMO","Tempo","Época","Erro","História","Fora","cultura geral"],["CENOTE","Caverna","Água","México","Subterrâneo","Poço","lugares"],["ESPELEOLOGIA","Caverna","Explorar","Gruta","Estudo","Subsolo","cultura"],["KARATÊ","Faixa","Golpe","Japão","Luta","Dojo","esportes"],["HORIZONTE DE EVENTOS","Buraco","Negro","Luz","Espaço","Gravidade","cultura geral"],
+["HEGEMONIA","Poder","Domínio","Liderança","Influência","Controle","cultura geral"],
+["DICOTOMIA","Divisão","Dois","Oposto","Contraste","Separação","cultura geral"],
+["EFÊMERO","Rápido","Passageiro","Curto","Tempo","Durar","cultura geral"],
+["UBÍQUO","Todo","Lugar","Presente","Mesmo","Tempo","cultura geral"],
+["OBSOLETO","Velho","Antigo","Ultrapassado","Uso","Moderno","cultura geral"],
+["MELANCOLIA","Tristeza","Saudade","Sentimento","Nostalgia","Humor","cultura geral"],
+["NOSTALGIA","Passado","Saudade","Lembrança","Tempo","Memória","cultura geral"],
+["EMPATIA","Sentir","Outro","Lugar","Compreender","Sentimento","cultura geral"],
+["RESILIÊNCIA","Superar","Dificuldade","Adaptar","Força","Problema","cultura geral"],
+["SERENDIPIDADE","Sorte","Acaso","Descoberta","Inesperado","Encontrar","cultura geral"],
+["AMBIGUIDADE","Duplo","Sentido","Dúvida","Interpretação","Confuso","cultura"],
+["IRONIA","Sarcasmo","Contrário","Humor","Dizer","Figura","cultura"],
+["METÁFORA","Comparação","Figura","Linguagem","Sentido","Poema","cultura"],
+["EUFEMISMO","Suavizar","Palavra","Expressão","Educado","Dizer","cultura"],
+["PLEONASMO","Repetição","Redundância","Subir","Cima","Desnecessário","cultura"],
+["ONOMATOPEIA","Som","Imitar","Palavra","Barulho","Quadrinhos","cultura"],
+["ALGORITMO","Código","Passo","Computador","Lógica","Sequência","tecnologia"],
+["METADADOS","Informação","Dados","Arquivo","Descrição","Sobre","tecnologia"],
+["PHISHING","Golpe","Email","Senha","Falso","Roubar","tecnologia"],
+["FIREWALL","Segurança","Rede","Bloquear","Acesso","Computador","tecnologia"],
+["LATÊNCIA","Atraso","Tempo","Internet","Lag","Ping","tecnologia"],
+["CONVERSÃO","Transformar","Mudar","Trocar","Formato","Marketing","tecnologia"],
+["BIOMA","Natureza","Ecossistema","Região","Flora","Fauna","cultura geral"],
+["ESTUÁRIO","Rio","Mar","Encontro","Água","Litoral","lugares"],
+["ARQUIPÉLAGO","Ilha","Conjunto","Mar","Oceano","Grupo","lugares"],
+["FIORDE","Noruega","Mar","Montanha","Gelo","Vale","lugares"],
+["SAVANA","África","Leão","Capim","Árvore","Seco","lugares"],
+["TUNDRA","Frio","Gelo","Vegetação","Ártico","Neve","lugares"],
+["OÁSIS","Deserto","Água","Palmeira","Areia","Refúgio","lugares"],
+["GEYSER","Água","Quente","Vapor","Jato","Terra","lugares"]
+],
+veryhard: [
+["DILEMA DO PRISIONEIRO","Escolha","Estratégia","Cooperação","Jogo","Teoria","cultura geral"],["ENTROPIA","Desordem","Energia","Termodinâmica","Sistema","Física","cultura geral"],["PALÍNDROMO","Inverter","Ler","Letras","Igual","Frase","cultura"],["EPIFANIA","Revelação","Ideia","Descoberta","Percepção","Momento","cultura"],["PARALAXE","Perspectiva","Distância","Olho","Movimento","Astronomia","cultura geral"],["NANOTECNOLOGIA","Átomo","Pequeno","Molécula","Ciência","Escala","tecnologia"],["CETÁCEO","Baleia","Golfinho","Mamífero","Mar","Respirar","animais"],["ANAMORFOSE","Imagem","Distorção","Perspectiva","Arte","Ângulo","cultura"],["NEUROPLASTICIDADE","Cérebro","Neurônio","Aprender","Conexão","Mudança","cultura geral"],["ISÓTOPO","Átomo","Nêutron","Elemento","Química","Massa","cultura geral"],["LIMINALIDADE","Transição","Estado","Rito","Entre","Passagem","cultura"],["CRIPTEX","Código","Cilindro","Segredo","Senha","Cofre","objetos"],["SINESTESIA","Sentido","Som","Cor","Mistura","Percepção","cultura"],["MECENATO","Patrocínio","Artista","Dinheiro","Arte","Benfeitor","cultura"],["APORIA","Dúvida","Filosofia","Contradição","Raciocínio","Impasse","cultura geral"],["QUASAR","Galáxia","Buraco","Energia","Astronomia","Brilho","cultura geral"],["HIPERBOLE","Exagero","Figura","Linguagem","Muito","Expressão","cultura"],["SARCÓFAGO","Múmia","Egito","Túmulo","Pedra","Morte","objetos"],["BIOINSPIRAÇÃO","Natureza","Imitar","Design","Organismo","Tecnologia","cultura geral"],["ALGORITMO GENÉTICO","Evolução","População","Mutação","Computador","Seleção","tecnologia"],["ANFÍPODO","Crustáceo","Pequeno","Mar","Camarão","Animal","animais"],["MALAPROPISMO","Palavra","Troca","Engano","Falar","Humor","cultura"],["FUGA DE CÉREBROS","Talento","País","Emigração","Profissional","Pesquisa","cultura geral"],["ESTEGANOGRAFIA","Ocultar","Mensagem","Arquivo","Código","Imagem","tecnologia"],["CATALEPSIA","Corpo","Imóvel","Transe","Rigidez","Estado","cultura geral"],["PALIMPSESTO","Manuscrito","Apagar","Texto","Antigo","Escrever","cultura"],["PONTO DE LAGRANGE","Órbita","Gravidade","Espaço","Equilíbrio","Planeta","cultura geral"],["QUIMERA","Mitologia","Criatura","Mistura","Ilusão","Monstro","personagens"],["ZEITGEIST","Época","Espírito","Cultura","Ideia","Sociedade","cultura"],["PARADOXO DE FERMI","Alienígena","Universo","Vida","Estrela","Silêncio","cultura geral"],
+["PROLEPSIA","Antecipar","Retórica","Objeção","Argumento","Figura","cultura"],
+["SOLIPSISMO","Filosofia","Mente","Existir","Eu","Realidade","cultura geral"],
+["NIILISMO","Sentido","Vida","Nada","Filosofia","Crença","cultura geral"],
+["ESTOICISMO","Filosofia","Controle","Emoção","Virtude","Aceitar","cultura geral"],
+["HEDONISMO","Prazer","Busca","Filosofia","Felicidade","Dor","cultura geral"],
+["ALTRUÍSMO","Ajudar","Outro","Sem","Interesse","Generosidade","cultura geral"],
+["CINISMO","Desconfiança","Sarcasmo","Filosofia","Interesse","Humano","cultura geral"],
+["PRAGMATISMO","Prático","Resultado","Teoria","Ação","Filosofia","cultura geral"],
+["DOGMATISMO","Crença","Absoluta","Questionar","Verdade","Fé","cultura geral"],
+["MANIQUEÍSMO","Bem","Mal","Extremo","Dualidade","Visão","cultura geral"],
+["PANÓPTICO","Prisão","Vigilância","Observar","Torre","Foucault","cultura geral"],
+["SÍNDROME DE ESTOCOLMO","Sequestro","Refém","Afeição","Agressor","Vítima","cultura geral"],
+["EFEITO MANDELA","Memória","Falsa","Grupo","Lembrar","Coletivo","cultura geral"],
+["EFEITO DUNNING-KRUGER","Saber","Pouco","Achar","Muito","Confiança","cultura geral"],
+["VALE DA ESTRANHEZA","Robô","Humano","Parecido","Desconforto","Rosto","tecnologia"],
+["SINGULARIDADE","Inteligência","Artificial","Futuro","Superar","Humano","tecnologia"],
+["ESFERA DE DYSON","Estrela","Energia","Megaestrutura","Espaço","Civilização","cultura geral"],
+["ANTIMATÉRIA","Partícula","Oposta","Aniquilação","Física","Energia","cultura geral"],
+["MATÉRIA ESCURA","Universo","Invisível","Gravidade","Galáxia","Massa","cultura geral"],
+["SUPERPOSIÇÃO","Quântica","Estado","Dois","Mesmo","Gato","cultura geral"],
+["ENTRELAÇAMENTO","Quântico","Partícula","Distância","Ligação","Instantâneo","cultura geral"],
+["BIOFILME","Bactéria","Camada","Superfície","Placa","Colônia","cultura geral"],
+["PRÍON","Proteína","Doença","Cérebro","Vaca","Louca","cultura geral"],
+["HOMEÓSTASE","Equilíbrio","Corpo","Interno","Estável","Temperatura","cultura geral"],
+["SINAPSE","Neurônio","Conexão","Cérebro","Sinal","Elétrico","cultura geral"],
+["EPIGENÉTICA","Gene","Expressão","DNA","Ambiente","Mudar","cultura geral"],
+["SIMBIOSE","Relação","Dois","Organismo","Benefício","Mútuo","cultura geral"],
+["COMENSALISMO","Relação","Benefício","Sem","Prejuízo","Espécie","cultura geral"],
+["MIMETISMO","Imitar","Animal","Aparência","Predador","Disfarce","animais"],
+["APOSEMATISMO","Cor","Alerta","Veneno","Animal","Perigo","animais"]
+]
+};
+
+const levelKeys = Object.keys(decks);
+const names = {easy:"Fácil",medium:"Médio",hard:"Difícil",veryhard:"Muito difícil",mixed:"Aleatório"};
+const colors = {easy:"#35c987",medium:"#4c9cff",hard:"#ff9c45",veryhard:"#ff596d",mixed:"#8b7cff"};
+const KEY = "naopode_game_v1";
+
+// state.level pode ser "easy" | "medium" | "hard" | "veryhard" | "mixed"
+// state.current pode ser número (índice) no modo normal ou { level, index } no modo "mixed"
+let state = {level:null,used:{easy:[],medium:[],hard:[],veryhard:[]},current:null,round:0,revealed:false};
+
+function load(){
+  try{
+    const x = JSON.parse(localStorage.getItem(KEY));
+    if(x && x.used && typeof x.used === "object"){
+      state = {...state, ...x};
+      levelKeys.forEach(k => { if(!Array.isArray(state.used[k])) state.used[k] = []; });
+    }
+  }catch(e){}
+}
+
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+}
+
+function totalCards(){
+  return levelKeys.reduce((sum, k) => sum + decks[k].length, 0);
+}
+
+function totalUsed(){
+  return levelKeys.reduce((sum, k) => sum + (state.used[k] || []).length, 0);
+}
+
+function remaining(level){
+  if(level === "mixed") return totalCards() - totalUsed();
+  return decks[level].length - (state.used[level] || []).length;
+}
+
+function usedCount(level){
+  if(level === "mixed") return totalUsed();
+  return (state.used[level] || []).length;
+}
+
+// Modal customizado sem usar alert() / confirm()
+function openModal(message, buttons){
+  const backdrop = document.getElementById("modalBackdrop");
+  document.getElementById("modalMessage").textContent = message;
+  const actions = document.getElementById("modalActions");
+  actions.innerHTML = "";
+  buttons.forEach(btn => {
+    const el = document.createElement("button");
+    el.className = `btn ${btn.cls || "btn-secondary"}`;
+    el.textContent = btn.label;
+    el.addEventListener("click", () => {
+      backdrop.classList.remove("open");
+      if(btn.onClick) btn.onClick();
+    });
+    actions.appendChild(el);
+  });
+  backdrop.classList.add("open");
+}
+
+function renderHome(){
+  const list = document.getElementById("difficultyList");
+  list.innerHTML = "";
+  levelKeys.forEach(k => {
+    const b = document.createElement("button");
+    b.className = "difficulty";
+    b.style.setProperty("--c", colors[k]);
+    b.innerHTML = `<span class="dot"></span><span><strong>${names[k]}</strong><small>Cartas para desafiar o grupo</small></span><span class="count">${remaining(k)} / ${decks[k].length}</span>`;
+    b.addEventListener("click", () => startLevel(k));
+    list.appendChild(b);
+  });
+  const resume = document.getElementById("resume");
+  if(state.level){
+    resume.style.display = "block";
+    resume.textContent = `Partida salva: ${names[state.level]} • ${remaining(state.level)} cartas restantes`;
+  } else {
+    resume.style.display = "none";
+  }
+}
+
+function startLevel(level){
+  state.level = level;
+  state.current = null;
+  state.revealed = false;
+  state.round = usedCount(level) + 1;
+  save();
+  prepareRound();
+}
+
+function updatePill(cardLevel){
+  const pill = document.getElementById("levelPill");
+  if(state.level === "mixed"){
+    if(cardLevel){
+      pill.textContent = `ALEATÓRIO • ${names[cardLevel].toUpperCase()}`;
+      pill.style.background = colors[cardLevel];
+    } else {
+      pill.textContent = "ALEATÓRIO";
+      pill.style.background = colors.mixed;
+    }
+  } else {
+    pill.textContent = names[state.level].toUpperCase();
+    pill.style.background = colors[state.level];
+  }
+}
+
+function prepareRound(){
+  if(remaining(state.level) <= 0){
+    save();
+    if(state.level === "mixed"){
+      document.getElementById("finishDesc").textContent = "Vocês já usaram todas as cartas de todas as dificuldades. Nenhuma carta será repetida nesta partida.";
+      document.getElementById("usedInfo").textContent = `${totalCards()} cartas utilizadas • Todas as dificuldades`;
+    } else {
+      document.getElementById("finishDesc").textContent = "Vocês já usaram todas as cartas desta dificuldade. Nenhuma carta será repetida nesta partida.";
+      document.getElementById("usedInfo").textContent = `${decks[state.level].length} cartas utilizadas • ${names[state.level]}`;
+    }
+    show("finished");
+    return;
+  }
+  state.current = null;
+  state.revealed = false;
+  updatePill(null);
+  document.getElementById("roundLabel").textContent = `RODADA ${usedCount(state.level) + 1}`;
+  document.getElementById("prep").hidden = false;
+  document.getElementById("cardWrap").hidden = true;
+  updateRemaining();
+  show("game");
+  save();
+}
+
+function updateRemaining(){
+  document.getElementById("remaining").textContent = `${remaining(state.level)} cartas restantes`;
+}
+
+function renderCard(cardLevel, cardIndex){
+  const c = decks[cardLevel][cardIndex];
+  document.getElementById("category").textContent = c[6];
+  document.getElementById("word").textContent = c[0];
+  document.getElementById("forbidden").innerHTML = "";
+  c.slice(1, 6).forEach(w => {
+    const el = document.createElement("span");
+    el.textContent = w;
+    document.getElementById("forbidden").appendChild(el);
+  });
+  document.getElementById("card").style.setProperty("--card-color", colors[cardLevel]);
+  updatePill(cardLevel);
+  document.getElementById("roundLabel").textContent = `RODADA ${usedCount(state.level)}`;
+  document.getElementById("prep").hidden = true;
+  document.getElementById("cardWrap").hidden = false;
+  updateRemaining();
+}
+
+function reveal(){
+  if(state.revealed || !state.level) return;
+
+  if(state.level === "mixed"){
+    // Reúne todas as cartas disponíveis de todas as dificuldades
+    const pool = [];
+    levelKeys.forEach(k => {
+      const used = state.used[k];
+      decks[k].forEach((_, i) => {
+        if(!used.includes(i)) pool.push({ level: k, index: i });
+      });
+    });
+    if(!pool.length){ prepareRound(); return; }
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    state.current = pick;
+    state.revealed = true;
+    state.used[pick.level].push(pick.index);
+    state.round = totalUsed();
+    save();
+    renderCard(pick.level, pick.index);
+  } else {
+    const used = state.used[state.level];
+    const available = decks[state.level].map((c, i) => i).filter(i => !used.includes(i));
+    if(!available.length){ prepareRound(); return; }
+    const pick = available[Math.floor(Math.random() * available.length)];
+    state.current = pick;
+    state.revealed = true;
+    used.push(pick);
+    state.round = used.length;
+    save();
+    renderCard(state.level, pick);
+  }
+}
+
+function next(){
+  if(!state.revealed) return;
+  prepareRound();
+}
+
+function newGame(){
+  openModal(
+    "Começar uma nova partida? O histórico de cartas usadas será apagado em todas as dificuldades.",
+    [
+      { label: "CANCELAR", cls: "btn-secondary" },
+      {
+        label: "CONFIRMAR",
+        cls: "btn-danger",
+        onClick: () => {
+          state = {level:null,used:{easy:[],medium:[],hard:[],veryhard:[]},current:null,round:0,revealed:false};
+          save();
+          renderHome();
+          show("home");
+        }
+      }
+    ]
+  );
+}
+
+function home(){
+  renderHome();
+  show("home");
+}
+
+document.getElementById("reveal").addEventListener("click", reveal, {passive:true});
+document.getElementById("next").addEventListener("click", next);
+document.getElementById("newGame").addEventListener("click", newGame);
+document.getElementById("randomLevel").addEventListener("click", () => {
+  if(remaining("mixed") <= 0){
+    openModal(
+      "Todas as dificuldades estão sem cartas disponíveis. Inicie uma nova partida.",
+      [{ label: "OK", cls: "btn-primary" }]
+    );
+    return;
+  }
+  startLevel("mixed");
+});
+document.getElementById("restart").addEventListener("click", () => {
+  if(state.level === "mixed"){
+    levelKeys.forEach(k => { state.used[k] = []; });
+  } else if(state.level){
+    state.used[state.level] = [];
+  }
+  state.current = null;
+  state.revealed = false;
+  state.round = 0;
+  save();
+  prepareRound();
+});
+document.getElementById("homeBtn").addEventListener("click", home);
+document.getElementById("finishHome").addEventListener("click", home);
+
+load();
+
+function validate(){
+  for(const [k, cards] of Object.entries(decks)){
+    const seen = new Set();
+    cards.forEach((c, i) => {
+      if(c.length !== 7) throw Error("Carta incompleta: " + k + " " + i);
+      if(seen.has(c[0].toLocaleLowerCase("pt-BR"))) throw Error("Carta duplicada: " + c[0]);
+      seen.add(c[0].toLocaleLowerCase("pt-BR"));
+    });
+  }
+}
+
+validate();
+renderHome();
+
+// Restaura partida salva
+if(state.level && (state.level === "mixed" || decks[state.level])){
+  if(state.revealed && state.current !== null){
+    if(state.level === "mixed" && typeof state.current === "object" && decks[state.current.level]?.[state.current.index]){
+      renderCard(state.current.level, state.current.index);
+      show("game");
+    } else if(state.level !== "mixed" && Number.isInteger(state.current) && decks[state.level][state.current]){
+      renderCard(state.level, state.current);
+      show("game");
+    } else {
+      prepareRound();
+    }
+  } else {
+    prepareRound();
+  }
+}
+</script>
+</body>
+</html>
